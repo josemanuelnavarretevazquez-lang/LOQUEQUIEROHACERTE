@@ -1,0 +1,666 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Pienso en ti, Camila — Libro Digital</title>
+  <style>
+    :root {
+      --bg: #0f0c0a;
+      --page: #f8f1e9;
+      --ink: #1a1210;
+      --accent: #8b3a3a;
+      --accent-soft: #c47a7a;
+      --gold: #c9a87c;
+      --page-shadow: rgba(30,20,15,0.35);
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: "Palatino Linotype", "Book Antiqua", Palatino, Georgia, serif;
+      background: var(--bg);
+      color: var(--ink);
+      min-height: 100vh;
+      overflow-x: hidden;
+      background-image:
+        radial-gradient(ellipse at 20% 20%, #2a1a18 0%, transparent 50%),
+        radial-gradient(ellipse at 80% 80%, #1a1210 0%, transparent 50%);
+    }
+    header {
+      position: fixed; top: 0; left: 0; right: 0; z-index: 100;
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 0.85rem 1.5rem;
+      background: linear-gradient(to bottom, rgba(15,12,10,0.95), rgba(15,12,10,0.7));
+      backdrop-filter: blur(8px);
+      border-bottom: 1px solid rgba(201,168,124,0.15);
+    }
+    .logo { font-size: 0.95rem; letter-spacing: 0.18em; text-transform: uppercase; color: var(--gold); font-weight: 600; }
+    .nav-controls { display: flex; gap: 0.6rem; align-items: center; }
+    button {
+      font-family: inherit; cursor: pointer; border: none; background: transparent;
+      color: var(--gold); font-size: 0.85rem; padding: 0.4rem 0.9rem;
+      border: 1px solid rgba(201,168,124,0.35); border-radius: 2px;
+      transition: all 0.25s ease; letter-spacing: 0.05em;
+    }
+    button:hover { background: rgba(201,168,124,0.12); border-color: var(--gold); }
+    button:disabled { opacity: 0.35; cursor: not-allowed; }
+    #page-indicator { color: var(--accent-soft); font-size: 0.8rem; min-width: 80px; text-align: center; letter-spacing: 0.08em; }
+    .book-wrapper { display: flex; justify-content: center; align-items: center; min-height: 100vh; padding: 5.5rem 1rem 3rem; }
+    .book { position: relative; width: min(920px, 96vw); height: min(680px, 80vh); }
+    .page {
+      position: absolute; inset: 0; background: var(--page);
+      border-radius: 2px 8px 8px 2px;
+      box-shadow: 0 12px 40px var(--page-shadow), inset -8px 0 20px rgba(0,0,0,0.04);
+      display: none; flex-direction: column; overflow: hidden;
+    }
+    .page.active { display: flex; z-index: 10; }
+    .page-inner {
+      flex: 1; padding: 2.4rem 3rem 1.5rem; overflow-y: auto;
+      scrollbar-width: thin; scrollbar-color: var(--accent-soft) transparent;
+    }
+    .page-inner::-webkit-scrollbar { width: 5px; }
+    .page-inner::-webkit-scrollbar-thumb { background: var(--accent-soft); border-radius: 3px; }
+    .chapter-title { font-size: 1.4rem; color: var(--accent); letter-spacing: 0.04em; margin-bottom: 0.35rem; font-weight: 600; }
+    .chapter-sub { font-size: 0.8rem; color: #7a5c5c; letter-spacing: 0.12em; text-transform: uppercase; margin-bottom: 1.5rem; border-bottom: 1px solid rgba(139,58,58,0.2); padding-bottom: 0.8rem; }
+    .body-text { font-size: 1.02rem; line-height: 1.75; color: var(--ink); text-align: justify; }
+    .body-text p { margin-bottom: 1.05rem; }
+    .body-text p:first-of-type::first-letter {
+      font-size: 2.9rem; float: left; line-height: 0.85; padding-right: 0.1em; padding-top: 0.06em; color: var(--accent); font-weight: 600;
+    }
+    .page-footer {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 0.6rem 3rem 0.9rem; font-size: 0.75rem; color: #9a7a7a;
+      border-top: 1px solid rgba(139,58,58,0.12);
+      background: linear-gradient(to top, #f0e6dc, transparent);
+    }
+    .cover {
+      background: linear-gradient(165deg, #2a1515 0%, #1a0e0e 40%, #0f0a0a 100%);
+      color: var(--page); display: none; flex-direction: column; justify-content: center;
+      align-items: center; text-align: center; padding: 3rem;
+      border-radius: 2px 8px 8px 2px; box-shadow: 0 12px 40px var(--page-shadow);
+      position: absolute; inset: 0;
+    }
+    .cover.active { display: flex; z-index: 10; }
+    .cover-ornament { width: 80px; height: 1px; background: var(--gold); margin: 1.4rem auto; position: relative; }
+    .cover-ornament::before, .cover-ornament::after {
+      content: "✦"; position: absolute; top: 50%; transform: translateY(-50%); color: var(--gold); font-size: 0.7rem;
+    }
+    .cover-ornament::before { left: -22px; } .cover-ornament::after { right: -22px; }
+    .cover h1 { font-size: clamp(1.8rem, 4vw, 2.5rem); font-weight: 600; letter-spacing: 0.08em; color: var(--gold); margin-bottom: 0.3rem; }
+    .cover .subtitle { font-size: 1rem; color: var(--accent-soft); letter-spacing: 0.18em; text-transform: uppercase; margin-bottom: 1.8rem; }
+    .cover .dedication { font-size: 0.95rem; color: #c9b8a8; max-width: 320px; line-height: 1.6; font-style: italic; }
+    .cover .start-btn {
+      margin-top: 2.5rem; padding: 0.7rem 2.2rem; font-size: 0.9rem; letter-spacing: 0.15em;
+      text-transform: uppercase; border: 1px solid var(--gold); color: var(--gold); background: transparent; transition: all 0.3s ease;
+    }
+    .cover .start-btn:hover { background: var(--gold); color: #1a0e0e; }
+    .toc-list { list-style: none; margin-top: 0.8rem; }
+    .toc-list li { margin-bottom: 0.7rem; }
+    .toc-list a {
+      color: var(--ink); text-decoration: none; font-size: 1rem;
+      display: flex; justify-content: space-between; padding: 0.35rem 0;
+      border-bottom: 1px dotted rgba(139,58,58,0.25); transition: color 0.2s;
+    }
+    .toc-list a:hover { color: var(--accent); }
+    .toc-list .page-num { color: #9a7a7a; font-size: 0.9rem; }
+    .end-page { display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center; height: 100%; padding: 2rem; }
+    .end-page h2 { color: var(--accent); font-size: 1.6rem; margin-bottom: 1rem; }
+    .end-page p { max-width: 380px; line-height: 1.7; color: #5a4040; font-style: italic; }
+    .progress-bar { position: fixed; bottom: 0; left: 0; height: 3px; background: var(--accent); width: 0%; transition: width 0.4s ease; z-index: 200; }
+    @media (max-width: 700px) {
+      .book { height: min(760px, 84vh); }
+      .page-inner { padding: 1.6rem 1.4rem 1.2rem; }
+      .body-text { font-size: 0.96rem; line-height: 1.68; }
+      .page-footer { padding: 0.55rem 1.4rem 0.8rem; }
+      header { padding: 0.65rem 1rem; }
+      .logo { font-size: 0.78rem; }
+    }
+  </style>
+</head>
+<body>
+  <!-- Audio de fondo -->
+  <audio id="bg-music" loop preload="auto">
+    <source src="song11.mp3" type="audio/mpeg">
+    Tu navegador no soporta audio.
+  </audio>
+
+  <header>
+    <div class="logo">Pienso en ti, Camila</div>
+    <div class="nav-controls">
+      <button id="btn-music" title="Silenciar / Activar música">♪ Música</button>
+      <button id="btn-prev">← Anterior</button>
+      <span id="page-indicator">Portada</span>
+      <button id="btn-next">Siguiente →</button>
+    </div>
+  </header>
+  <div class="progress-bar" id="progress"></div>
+  <div class="book-wrapper">
+    <div class="book" id="book">
+
+      <!-- PORTADA -->
+      <div class="cover active" data-page="0">
+        <div class="cover-ornament"></div>
+        <h1>Pienso en ti,<br>Camila</h1>
+        <p class="subtitle">Una historia de deseo y posesión</p>
+        <div class="cover-ornament"></div>
+        <p class="dedication">Para la que ocupa mis pensamientos<br>y despierta en mí lo más profundo.</p>
+        <button class="start-btn" id="btn-start">Abrir el libro</button>
+      </div>
+
+      <!-- ÍNDICE -->
+      <div class="page" data-page="1">
+        <div class="page-inner">
+          <h2 class="chapter-title">Índice</h2>
+          <p class="chapter-sub">Contenido</p>
+          <ul class="toc-list">
+            <li><a href="#" data-goto="2">I. El comienzo <span class="page-num">3</span></a></li>
+            <li><a href="#" data-goto="3">II. La desnudez <span class="page-num">4</span></a></li>
+            <li><a href="#" data-goto="4">III. De rodillas <span class="page-num">5</span></a></li>
+            <li><a href="#" data-goto="5">IV. Ritmo y dominio <span class="page-num">6</span></a></li>
+            <li><a href="#" data-goto="6">V. El ano <span class="page-num">7</span></a></li>
+            <li><a href="#" data-goto="7">VI. Vuelta a la vagina <span class="page-num">8</span></a></li>
+            <li><a href="#" data-goto="8">VII. El coño <span class="page-num">9</span></a></li>
+            <li><a href="#" data-goto="9">VIII. La lengua <span class="page-num">10</span></a></li>
+            <li><a href="#" data-goto="10">IX. El segundo orgasmo <span class="page-num">11</span></a></li>
+            <li><a href="#" data-goto="11">X. No hemos terminado <span class="page-num">12</span></a></li>
+            <li><a href="#" data-goto="12">XI. Leche en la boca <span class="page-num">13</span></a></li>
+            <li><a href="#" data-goto="13">XII. Nalgadas <span class="page-num">14</span></a></li>
+            <li><a href="#" data-goto="14">XIII. Control total <span class="page-num">15</span></a></li>
+            <li><a href="#" data-goto="15">XIV. Pedir el culo <span class="page-num">16</span></a></li>
+            <li><a href="#" data-goto="16">XV. Preparación <span class="page-num">17</span></a></li>
+            <li><a href="#" data-goto="17">XVI. Entrada anal <span class="page-num">18</span></a></li>
+            <li><a href="#" data-goto="18">XVII. Posesión completa <span class="page-num">19</span></a></li>
+            <li><a href="#" data-goto="19">XVIII. La noche no ha terminado <span class="page-num">20</span></a></li>
+            <li><a href="#" data-goto="20">XIX. Castigo y lección <span class="page-num">21</span></a></li>
+            <li><a href="#" data-goto="21">XX. La recompensa <span class="page-num">22</span></a></li>
+            <li><a href="#" data-goto="22">XXI. Cierre <span class="page-num">23</span></a></li>
+          </ul>
+        </div>
+        <div class="page-footer"><span>Pienso en ti, Camila</span><span>2</span></div>
+      </div>
+
+      <!-- CAP I -->
+      <div class="page" data-page="2">
+        <div class="page-inner">
+          <h2 class="chapter-title">I. El comienzo</h2>
+          <p class="chapter-sub">Pienso en ti</p>
+          <div class="body-text">
+            <p>Pienso en ti, Camila… y no puedo evitar que mi verga se ponga dura y erecta bajo estos pantalones. Te escribo esto mientras me imagino todas las cosas que quiero hacerte, todas las formas en que voy a hacerte mía.</p>
+            <p>Cuando entres en la habitación, cerraré la puerta detrás de nosotros. El click del cerrojo sonará como una promesa… el principio de nuestro juego. Me acercaré a ti tan despacio que el suspenso te erizará la piel. Te miraré a los ojos sin decir nada, dejando que el deseo hable por nosotros.</p>
+            <p>Mi primera acción será rodearte con los brazos, sentir la calidez de tu cuerpo a través de la tela. Inhalaré el aroma de tu cabello, mezclado con ese perfume que me vuelve loco. Y entonces mi boca buscará la tuya. No será un beso tierno. ¡Será un beso de dominación! Mis labios exigiendo, mi lengua invadiendo tu espacio, marcando territorio.</p>
+            <p>Separaré mi boca de la tuya solo lo suficiente para verte los ojos, dilatados, brillantes de deseo…</p>
+            <p>—¡Te voy a desnudar lento! —te digo con voz baja y cargada de lujuria.</p>
+            <p>Mis manos siguen mi palabra. Primero la blusa, cada botón liberado como si abriera un regalo especial. Deslizo mis dedos por tu piel expuesta, acariciándote, sintiendo cómo tiemblas bajo mi contacto. Tu sostén es el siguiente. Mis manos expertas liberan tus pechos y mis pulgares rozan tus pezones hasta que se ponen duros.</p>
+            <p>—¡Ahora la falda! —ordeno con tono firme.</p>
+            <p>Y tú, obediente, la bajas.</p>
+            <p>—¡Las bragas también! Quiero verte desnuda… ¡totalmente expuesta para mí! —añado mirándote a los ojos.</p>
+          </div>
+        </div>
+        <div class="page-footer"><span>Capítulo I</span><span>3</span></div>
+      </div>
+
+      <!-- CAP II -->
+      <div class="page" data-page="3">
+        <div class="page-inner">
+          <h2 class="chapter-title">II. La desnudez</h2>
+          <p class="chapter-sub">Expuesta para mí</p>
+          <div class="body-text">
+            <p>Una vez que estás completamente desnuda frente a mí, me doy un paso atrás para admirarte. Mi mirada recorre cada centímetro de tu cuerpo, posesiva, deseante. Mi verga está tan dura que duele… ¡pidiendo entrar en ti! Pero todavía no es el momento.</p>
+            <p>—¡De rodillas, Camila! —ordeno con voz grave y autoritaria.</p>
+            <p>Te veo de rodillas frente a mí, tu mirada fija en la prominencia de mi verga bajo el pantalón.</p>
+            <p>—¡Quiero que me la chupes! —te digo sin apartar la vista de la tuya.</p>
+            <p>Desato el cinturón, bajo la cremallera y mi pene erecto y duro salta libre, a centímetros de tu boca. Te veo lamer tus labios antes de acercarte… y cuando los sientes rodeando la cabeza de mi verga, tengo que contenerme.</p>
+            <p>—¡Mamándomela así… sí, con hambre! —te susurro mientras enredo mis manos en tu cabello.</p>
+            <p>Mis manos controlan el ritmo, haciéndome más profundo en tu garganta. Ves cómo mi abdomen se contrae, cómo mi respiración se vuelve más pesada mientras tu lengua traza las venas de mi verga.</p>
+            <p>Después de unos minutos te retiro con un tirón suave pero firme de tu pelo.</p>
+            <p>—¡Ya bastante! —digo con la voz ronca de deseo.</p>
+            <p>Me arrodillo frente a ti y te tiendo en la alfombra.</p>
+            <p>—¡Ahora quiero cogerte! —anuncio en un tono bajo y decisivo.</p>
+          </div>
+        </div>
+        <div class="page-footer"><span>Capítulo II</span><span>4</span></div>
+      </div>
+
+      <!-- CAP III -->
+      <div class="page" data-page="4">
+        <div class="page-inner">
+          <h2 class="chapter-title">III. De rodillas</h2>
+          <p class="chapter-sub">La primera embestida</p>
+          <div class="body-text">
+            <p>Me pongo encima de ti, sosteniendo mi peso con los brazos, mi verga dura rozando tu vientre.</p>
+            <p>—¡Mira qué te has provocado! —te digo mirándote a los ojos.</p>
+            <p>Y entonces entro en ti… ¡sin previo aviso!, en una sola embestida que te hace gritar de placer y dolor. Me quedo así, dentro de ti, dándote tiempo para sentirme cada centímetro de mi miembro.</p>
+            <p>Te siento caliente, apretada, húmeda. Tu vagina me envuelve como si hubiera estado esperándome.</p>
+            <p>—¡Es toda tuya, Camila! ¡Tómala toda! —gruño contra tu cuello.</p>
+            <p>Empiezo a moverme, lentamente al principio, luego más rápido, más profundo…</p>
+            <p>—¡Ahorita te cogo bien rico! —te susurro al oído, con la voz grave y dominante.</p>
+            <p>Cambio el ritmo: a veces lento y profundo, otras veces rápido y superficial, jugando contigo, dominándote…</p>
+            <p>—¿Qué quieres, Camila? ¿Mi verga más profunda? ¿Que te dé más duro? —te pregunto provocándote.</p>
+          </div>
+        </div>
+        <div class="page-footer"><span>Capítulo III</span><span>5</span></div>
+      </div>
+
+      <!-- CAP IV -->
+      <div class="page" data-page="5">
+        <div class="page-inner">
+          <h2 class="chapter-title">IV. Ritmo y dominio</h2>
+          <p class="chapter-sub">Hasta que no puedas más</p>
+          <div class="body-text">
+            <p>Tus pechos rebotan con cada embestida. Me apoyo sobre mis antebrazos para tener acceso a tu boca, besándote de nuevo… ¡un beso salvaje, desesperado!</p>
+            <p>—¡Te voy a coger hasta que no puedas más! —prometo entre dientes.</p>
+            <p>Te pongo de lado, levanto una de tus piernas sobre mi hombro para poder entrar aún más profundo.</p>
+            <p>Mientras te follo así, tengo libre acceso a tu culo. Nalgueo tu trasero, primero una, luego otra mejilla…</p>
+            <p>—¿Te gusta, Camila? ¿Te gusta que te golpee el culo mientras te cogo? —te pregunto con voz baja y cargada de deseo.</p>
+            <p>Te doy la vuelta y te pongo en cuatro patas. Entro en ti desde atrás con más fuerza todavía.</p>
+            <p>Con mis dedos preparo tu trasero, lubricándolo con tus propios jugos.</p>
+            <p>—¡Relájate, Camila…! Vas a sentirme muy profundo —ordeno con voz tranquila pero firme.</p>
+          </div>
+        </div>
+        <div class="page-footer"><span>Capítulo IV</span><span>6</span></div>
+      </div>
+
+      <!-- CAP V -->
+      <div class="page" data-page="6">
+        <div class="page-inner">
+          <h2 class="chapter-title">V. El ano</h2>
+          <p class="chapter-sub">Completamente mía</p>
+          <div class="body-text">
+            <p>Te follo por el culo, sintiendo cómo se abre para mí, cómo te adaptas a mi tamaño. Tus gemidos ahora son diferentes… más profundos, más primitivos.</p>
+            <p>—¡Mía…! ¡Completamente mía! —gruño con cada embestida.</p>
+            <p>Acelero el ritmo, penetrándote más profundo, más duro.</p>
+            <p>Siento cómo tu cuerpo se convulsiona bajo el mío. Un orgasmo te recorre con tal fuerza que casi me hace venirme. ¡Pero no…! ¡Todavía no!</p>
+            <p>—¿Ya te viniste, Camila? ¿Ya te viniste como la perrita sumisa que eres? —murmuro mientras sigo moviéndome dentro de ti.</p>
+            <p>Te retiro mi verga lentamente. Te giro, te pongo boca arriba y me arrodillo sobre tu pecho.</p>
+            <p>—¡Ábreme la boca! —ordeno con voz grave.</p>
+            <p>—¡Mamándomela, sí…! ¡Chúpame toda la verga! —te digo mientras te tomo del pelo.</p>
+          </div>
+        </div>
+        <div class="page-footer"><span>Capítulo V</span><span>7</span></div>
+      </div>
+
+      <!-- CAP VI -->
+      <div class="page" data-page="7">
+        <div class="page-inner">
+          <h2 class="chapter-title">VI. Vuelta a la vagina</h2>
+          <p class="chapter-sub">Quiero volver a ti</p>
+          <div class="body-text">
+            <p>Pero no quiero venirme en tu boca. ¡No todavía! Quiero volver a tu vagina…</p>
+            <p>Me muevo hacia abajo. Mis labios encuentran tus pechos, mis manos los masajean mientras mis dientes rozan tus pezones duros.</p>
+            <p>—¿Quieres mi verga de nuevo, Camila? ¿La quieres en tu vagina mojada? —te pregunto con tono provocador.</p>
+            <p>Tu respuesta es un gemido incoherente. Y entonces entro en ti en una sola embestida profunda.</p>
+            <p>—¿Sientes eso, Camila? ¿Sientes cómo te lleno completamente? ¡Eres mía…! Tu vagina es mía, ¡tu placer es mío! —murmuro contra tu oído.</p>
+          </div>
+        </div>
+        <div class="page-footer"><span>Capítulo VI</span><span>8</span></div>
+      </div>
+
+      <!-- CAP VII -->
+      <div class="page" data-page="8">
+        <div class="page-inner">
+          <h2 class="chapter-title">VII. El coño</h2>
+          <p class="chapter-sub">Tendrás que pedírmelo</p>
+          <div class="body-text">
+            <p>Me retiro lentamente, sintiendo cómo tu vagina me sujeta…</p>
+            <p>—Tranquila, sumisa. Te daré lo que quieres… ¡lo que necesitas! —te digo con una media sonrisa.</p>
+            <p>Me deslizo hacia abajo por tu cuerpo. Mi lengua traza un camino desde tu cuello hasta tu ombligo.</p>
+            <p>—¿Eso es lo que quieres, Camila? ¿Quieres que te chupe el coño? —pregunto contra tu piel.</p>
+            <p>Tu respuesta es un gemido, tus manos enterrándose en mi pelo.</p>
+            <p>—¡Entonces tendrás que pedírmelo! —te digo levantando la cabeza para mirarte a los ojos.</p>
+            <p>—Por favor… ¡por favor, chúpame el coño! —suplicas con la voz rota.</p>
+            <p>—Primero voy a saborearte —anuncio antes de inclinarme entre tus piernas.</p>
+          </div>
+        </div>
+        <div class="page-footer"><span>Capítulo VII</span><span>9</span></div>
+      </div>
+
+      <!-- CAP VIII -->
+      <div class="page" data-page="9">
+        <div class="page-inner">
+          <h2 class="chapter-title">VIII. La lengua</h2>
+          <p class="chapter-sub">Sumergido en ti</p>
+          <div class="body-text">
+            <p>Mis dedos se unen a mi lengua. Mientras mi boca se concentra en tu clítoris, mi dedo índice entra lentamente en tu vagina…</p>
+            <p>—¡Más…! —susurras.</p>
+            <p>Y te doy más. Un segundo dedo se une al primero.</p>
+            <p>—¿Es esto lo que quieres, Camila? ¿Mis dedos dentro de ti mientras te chupo el coño? —pregunto sabiendo la respuesta.</p>
+            <p>Tus manos se agarran más fuerte a mi pelo.</p>
+            <p>—¡Por favor… no te detengas! —gimes.</p>
+            <p>—¡No me detendré, Camila! ¡No hasta que te vengas en mi boca! —prometo contra tu piel.</p>
+          </div>
+        </div>
+        <div class="page-footer"><span>Capítulo VIII</span><span>10</span></div>
+      </div>
+
+      <!-- CAP IX -->
+      <div class="page" data-page="10">
+        <div class="page-inner">
+          <h2 class="chapter-title">IX. El segundo orgasmo</h2>
+          <p class="chapter-sub">Ven para mí</p>
+          <div class="body-text">
+            <p>Y entonces mi lengua se lanza a ti. No es un beso delicado… ¡Es una posesión!</p>
+            <p>—¡Eres mía, Camila! ¡Tu cuerpo me pertenece… tu placer es mi creación! —murmuro contra tu carne sensible.</p>
+            <p>—¡Ahí… ahí…! —gimes.</p>
+            <p>Siento cómo tu cuerpo se tensa bajo mí. ¡Estás a punto de explotar…!</p>
+            <p>—¡Ahora, Camila! ¡Ven para mí! ¡¡Ahora!! —ordeno contra tu clítoris.</p>
+          </div>
+        </div>
+        <div class="page-footer"><span>Capítulo IX</span><span>11</span></div>
+      </div>
+
+      <!-- CAP X -->
+      <div class="page" data-page="11">
+        <div class="page-inner">
+          <h2 class="chapter-title">X. No hemos terminado</h2>
+          <p class="chapter-sub">Tu noche apenas comienza</p>
+          <div class="body-text">
+            <p>Cuando finalmente te calmas, me retiro lentamente. Tus muslos tiemblan…</p>
+            <p>—¡No descansarás, sumisa! ¡Tu noche apenas comienza! —anuncio con voz baja pero firme.</p>
+            <p>Me acerco a ti. Mi verga dura se posa entre tus labios, rozando tu clítoris todavía sensible.</p>
+            <p>—¿Sientes eso, Camila? ¿Sientes lo que has provocado? —pregunto moviendo la cadera lentamente.</p>
+            <p>—¡Primero te daré mi leche en tu boca! Después te volveré a coger hasta que te vengas de nuevo —digo con tono decisivo.</p>
+            <p>Me arrodillo sobre tu pecho.</p>
+            <p>—¡Ábreme la boca… Ahora! —ordeno con la voz grave.</p>
+          </div>
+        </div>
+        <div class="page-footer"><span>Capítulo X</span><span>12</span></div>
+      </div>
+
+      <!-- CAP XI -->
+      <div class="page" data-page="12">
+        <div class="page-inner">
+          <h2 class="chapter-title">XI. Leche en la boca</h2>
+          <p class="chapter-sub">Trágame todo</p>
+          <div class="body-text">
+            <p>—¡Mamándomela así… sí, con hambre! —te digo mientras mis manos se enredan en tu cabello.</p>
+            <p>—¡Te voy a venir en la boca, Camila! ¡Trágame todo! ¡Ni una gota se desperdiciará! ¿Entendido? —pregunto con voz dominante.</p>
+            <p>Asientes, tus ojos mirándome fijamente.</p>
+            <p>—¡Ahora, Camila…! —gruño.</p>
+            <p>Y entonces exploto. ¡Un torrente caliente y espeso te inunda la boca!</p>
+            <p>—¡No desperdicies nada! ¡¡Trágame todo!! ¡Demuéstrame que eres mía! —ordeno con la voz ronca de placer.</p>
+            <p>—¡Muy bien…! Has sido una buena sumisa —apruebo con tono suave pero firme.</p>
+          </div>
+        </div>
+        <div class="page-footer"><span>Capítulo XI</span><span>13</span></div>
+      </div>
+
+      <!-- CAP XII -->
+      <div class="page" data-page="13">
+        <div class="page-inner">
+          <h2 class="chapter-title">XII. Nalgadas</h2>
+          <p class="chapter-sub">Vamos por más</p>
+          <div class="body-text">
+            <p>Te tomo por los hombros y te pongo boca abajo, tus nalgas levantadas…</p>
+            <p>—¡Ahora! ¡Vamos por más! —anuncio antes de palmear tu trasero.</p>
+            <p>Mi mano se posa en tu nalga derecha. La acaricio suavemente al principio.</p>
+            <p>¡SMACK!</p>
+            <p>—¿Te gusta, Camila? ¿Te gusta que te golpee el culo? —pregunto con voz baja.</p>
+            <p>¡SMACK!</p>
+            <p>Te nalgueo hasta que tu trasero está rojo y caliente. Y entonces entro en ti de una sola embestida profunda.</p>
+            <p>—¿Sientes eso, sumisa? ¿Sientes cómo te lleno completamente? —murmuro con la voz grave.</p>
+          </div>
+        </div>
+        <div class="page-footer"><span>Capítulo XII</span><span>14</span></div>
+      </div>
+
+      <!-- CAP XIII -->
+      <div class="page" data-page="14">
+        <div class="page-inner">
+          <h2 class="chapter-title">XIII. Control total</h2>
+          <p class="chapter-sub">La cabeza arriba</p>
+          <div class="body-text">
+            <p>Empiezo a moverme dentro de ti, lentamente al principio, cada embestida profunda, deliberada…</p>
+            <p>Mis dedos se enredan en tu cabello, apretando justo en la base.</p>
+            <p>—¡La cabeza arriba! ¡Quiero verte la cara mientras te follo! —ordeno junto a tu oído.</p>
+            <p>Con un tirón suave pero firme te obligo a levantar la cabeza.</p>
+            <p>—¿A quién perteneces, Camila? —pregunto con voz baja pero cortante.</p>
+            <p>Tu respuesta es un gemido incoherente.</p>
+            <p>—¡Contéstame! ¡Dime a quién pertenece este cuerpo! —exijo apretando un poco más tu pelo.</p>
+            <p>—A ti… ¡te pertenezco a ti! —susurras con la voz rasgada.</p>
+            <p>—¡Completamente! —corrigo con tono firme.</p>
+          </div>
+        </div>
+        <div class="page-footer"><span>Capítulo XIII</span><span>15</span></div>
+      </div>
+
+      <!-- CAP XIV -->
+      <div class="page" data-page="15">
+        <div class="page-inner">
+          <h2 class="chapter-title">XIV. Pedir el culo</h2>
+          <p class="chapter-sub">Tú decides</p>
+          <div class="body-text">
+            <p>Mi pulgar presiona contra tu ano… un punto de presión insistente.</p>
+            <p>—Tú decides, Camila. Pide lo que quieres. Pídeme que te folle por el culo… o pídeme que te deje —murmuro contra tu oído.</p>
+            <p>—Por favor… ¡por favor, fóllame! —susurras apenas audible.</p>
+            <p>—¿Dónde, Camila? ¿Dónde quieres que te folle? —presiono con el pulgar.</p>
+            <p>Tardas un momento, luchando contra el último vestigio de resistencia. ¡Pero al final el deseo gana…!</p>
+            <p>—¡Por el culo…! ¡Por favor, fóllame por el culo! —gimes con la voz rota.</p>
+            <p>—Tranquila, sumisa. ¡Te daré lo que quieres! —te digo con una sonrisa.</p>
+          </div>
+        </div>
+        <div class="page-footer"><span>Capítulo XIV</span><span>16</span></div>
+      </div>
+
+      <!-- CAP XV -->
+      <div class="page" data-page="16">
+        <div class="page-inner">
+          <h2 class="chapter-title">XV. Preparación</h2>
+          <p class="chapter-sub">Limpia mi verga</p>
+          <div class="body-text">
+            <p>—¡Primero, prepárame! Limpia mi verga con tu boca. ¡Quiero que la dejes lista para entrar en tu culo! —ordeno.</p>
+            <p>—¡Ábreme la boca! —digo con voz grave y dominante.</p>
+            <p>—¡Mamándomela así… sí, con hambre! —añado mientras controlo el ritmo con mi mano en tu cabello.</p>
+            <p>Cuando estoy satisfecho, te pongo de nuevo boca abajo.</p>
+            <p>—¡Relájate, Camila…! ¡Vas a sentirme muy profundo! —ordeno con voz tranquila pero firme.</p>
+            <p>—¡Estás lista! ¡Respira profundo! —te digo antes de colocar la cabeza de mi verga en tu ano.</p>
+            <p>—¡Ven para mí, Camila! ¡Ven mientras te follo por el culo! —ordeno.</p>
+          </div>
+        </div>
+        <div class="page-footer"><span>Capítulo XV</span><span>17</span></div>
+      </div>
+
+      <!-- CAP XVI -->
+      <div class="page" data-page="17">
+        <div class="page-inner">
+          <h2 class="chapter-title">XVI. Entrada anal</h2>
+          <p class="chapter-sub">El mundo se detiene</p>
+          <div class="body-text">
+            <p>Cuando entro en tu ano… ¡el mundo se detiene! La cabeza de mi verga encuentra resistencia al principio.</p>
+            <p>—¡Respira! ¡Ábrete para mí! —ordeno con voz firme pero tranquila.</p>
+            <p>Presiono lentamente. La cabeza de mi verga entra en ti…</p>
+            <p>—¿Sientes eso, Camila? ¿Sientes cómo te lleno por completo? —murmuro mientras entro más profundamente.</p>
+            <p>Cuando finalmente estoy completamente dentro de ti, me quedo inmóvil un momento.</p>
+            <p>—¡Completamente mía! ¡Tus tres agujeros son míos, Camila! ¡Tu boca, tu coño… y ahora tu culo! —susurro con la voz cargada de posesión.</p>
+          </div>
+        </div>
+        <div class="page-footer"><span>Capítulo XVI</span><span>18</span></div>
+      </div>
+
+      <!-- CAP XVII -->
+      <div class="page" data-page="18">
+        <div class="page-inner">
+          <h2 class="chapter-title">XVII. Posesión completa</h2>
+          <p class="chapter-sub">Grita, Camila</p>
+          <div class="body-text">
+            <p>—¡Ahora voy a castigarte por no haberme pedido esto antes! —anuncio con voz baja y peligrosa.</p>
+            <p>—¡Grita, Camila! ¡¡Grita mientras te follo por el culo!! —ordeno retorciendo tus pezones.</p>
+            <p>—¡Voy a venirme en tu culo, Camila! ¡Voy a llenarte con mi leche… a marcarte desde dentro! —anuncio con la voz ronca de deseo.</p>
+            <p>—¡Mía…! ¡¡Completamente mía!! —gruño con cada embestida.</p>
+            <p>—¡¡Ahora!! —grito.</p>
+            <p>¡Te lleno! Un torrente caliente me explota dentro…</p>
+            <p>—¡Qué vista más hermosa…! ¡Mi sumisa, marcada, llena de mí! —murmuro con satisfacción.</p>
+          </div>
+        </div>
+        <div class="page-footer"><span>Capítulo XVII</span><span>19</span></div>
+      </div>
+
+      <!-- CAP XVIII -->
+      <div class="page" data-page="19">
+        <div class="page-inner">
+          <h2 class="chapter-title">XVIII. La noche no ha terminado</h2>
+          <p class="chapter-sub">Perrita</p>
+          <div class="body-text">
+            <p>Te giro, tu cuerpo laxo y tembloroso…</p>
+            <p>—¡La noche no ha terminado, perrita! ¡Te voy a enseñar lo que significa pertenecerme de verdad! —anuncio recuperando la autoridad en la voz.</p>
+            <p>—¡Primero vas a enseñarme que recuerdas tu lugar! ¡Ven aquí… sobre mis rodillas! —ordeno con voz baja pero firme.</p>
+          </div>
+        </div>
+        <div class="page-footer"><span>Capítulo XVIII</span><span>20</span></div>
+      </div>
+
+      <!-- CAP XIX -->
+      <div class="page" data-page="20">
+        <div class="page-inner">
+          <h2 class="chapter-title">XIX. Castigo y lección</h2>
+          <p class="chapter-sub">Contarás cada golpe</p>
+          <div class="body-text">
+            <p>—Has sido una buena sumisa… ¡pero has cometido un error! —digo acariciando tus nalgas.</p>
+            <p>—¿Qué error? ¡El error fue no pedirme esto antes! ¡El error fue esperar tanto tiempo a ofrecerme tu culo! —continúo.</p>
+            <p>—¡Contarás! ¡Cada golpe… lo contarás en voz alta! ¡Si pierdes la cuenta, empezaremos de nuevo desde el principio! —ordeno con voz tranquila pero inflexible.</p>
+            <p>—Uno… —dices con la voz temblorosa.</p>
+            <p>¡SMACK!</p>
+            <p>—Dos… —gimes.</p>
+            <p>¡SMACK!</p>
+            <p>—Tres.</p>
+            <p>—Cuatro.</p>
+            <p>—¡Tus mejillas están rojas y calientes…! ¿Sientes eso? —pregunto con la mano descansando sobre tu trasero.</p>
+            <p>—Diez… —repetís apenas en un susurro.</p>
+            <p>—¡Diez golpes por diez minutos de resistencia! ¡Has aprendido tu lección! —digo satisfecho.</p>
+          </div>
+        </div>
+        <div class="page-footer"><span>Capítulo XIX</span><span>21</span></div>
+      </div>
+
+      <!-- CAP XX -->
+      <div class="page" data-page="21">
+        <div class="page-inner">
+          <h2 class="chapter-title">XX. La recompensa</h2>
+          <p class="chapter-sub">Ahora te daré tu recompensa</p>
+          <div class="body-text">
+            <p>Te ayudo a levantarte y te llevo de vuelta a la cama…</p>
+            <p>—¡Boca arriba! ¡Piernas abiertas! ¡Quiero verte completamente! —ordeno con voz suave pero inflexible.</p>
+            <p>—Ahora te daré tu recompensa —digo, y mi voz cambia, volviéndose más suave, casi tierna.</p>
+            <p>Me tiendo sobre ti. El peso es diferente ahora. No es el peso de la dominación… sino el de la protección.</p>
+            <p>—Camila… —susurro contra tu oído.</p>
+          </div>
+        </div>
+        <div class="page-footer"><span>Capítulo XX</span><span>22</span></div>
+      </div>
+
+      <!-- CAP XXI -->
+      <div class="page" data-page="22">
+        <div class="page-inner">
+          <h2 class="chapter-title">XXI. Cierre</h2>
+          <p class="chapter-sub">Dos almas</p>
+          <div class="body-text">
+            <p>Te beso la frente. Nos vemos a los ojos. Nos besamos. Reímos juntos. Me abrazas. Te abrazo…</p>
+            <p>Al final somos lo que somos: amantes, pareja. Tú eres mía… ¡pero yo soy tuyo! Eres mi niña, mi corazón. Yo el tuyo.</p>
+            <p>Nos acostamos bajo las sábanas, abrazados uno al otro, dos almas fusionadas… una sola.</p>
+            <p>—¡Te amo, Camila! —susurro contra tu piel.</p>
+          </div>
+        </div>
+        <div class="page-footer"><span>Capítulo XXI</span><span>23</span></div>
+      </div>
+
+      <!-- FIN -->
+      <div class="page" data-page="23">
+        <div class="end-page">
+          <div class="cover-ornament" style="background:#8b3a3a;"></div>
+          <h2>Fin</h2>
+          <p>Gracias por leer.<br><br>Esta historia fue escrita con deseo,<br>dominación y un final de ternura.</p>
+          <div class="cover-ornament" style="background:#8b3a3a; margin-top:2rem;"></div>
+          <p style="margin-top:2rem; font-size:0.85rem; color:#9a7a7a;">Pienso en ti, Camila</p>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <script>
+    const pages = document.querySelectorAll('.page, .cover');
+    const totalPages = pages.length;
+    let current = 0;
+    const btnPrev = document.getElementById('btn-prev');
+    const btnNext = document.getElementById('btn-next');
+    const btnStart = document.getElementById('btn-start');
+    const btnMusic = document.getElementById('btn-music');
+    const indicator = document.getElementById('page-indicator');
+    const progress = document.getElementById('progress');
+    const bgMusic = document.getElementById('bg-music');
+
+    let musicPlaying = false;
+
+    function updateUI() {
+      pages.forEach((p, i) => p.classList.toggle('active', i === current));
+      if (current === 0) indicator.textContent = 'Portada';
+      else if (current === totalPages - 1) indicator.textContent = 'Fin';
+      else indicator.textContent = current + ' / ' + (totalPages - 2);
+      btnPrev.disabled = current === 0;
+      btnNext.disabled = current === totalPages - 1;
+      progress.style.width = ((current / (totalPages - 1)) * 100) + '%';
+    }
+
+    function goTo(n) {
+      if (n < 0 || n >= totalPages) return;
+      current = n;
+      updateUI();
+      const active = document.querySelector('.page.active .page-inner, .cover.active');
+      if (active) active.scrollTop = 0;
+    }
+
+    function next() { goTo(current + 1); }
+    function prev() { goTo(current - 1); }
+
+    // Control de música
+    function toggleMusic() {
+      if (musicPlaying) {
+        bgMusic.pause();
+        btnMusic.textContent = '♪ Música';
+        musicPlaying = false;
+      } else {
+        bgMusic.play().catch(() => {});
+        btnMusic.textContent = '🔇 Silencio';
+        musicPlaying = true;
+      }
+    }
+
+    btnMusic.addEventListener('click', toggleMusic);
+
+    btnNext.addEventListener('click', next);
+    btnPrev.addEventListener('click', prev);
+
+    if (btnStart) {
+      btnStart.addEventListener('click', () => {
+        goTo(1);
+        // Iniciar música al abrir el libro
+        bgMusic.play().then(() => {
+          musicPlaying = true;
+          btnMusic.textContent = '🔇 Silencio';
+        }).catch(() => {
+          // Si el navegador bloquea el autoplay, el usuario puede activarlo con el botón
+        });
+      });
+    }
+
+    document.querySelectorAll('[data-goto]').forEach(link => {
+      link.addEventListener('click', e => {
+        e.preventDefault();
+        goTo(parseInt(link.dataset.goto, 10));
+      });
+    });
+
+    document.addEventListener('keydown', e => {
+      if (e.key === 'ArrowRight' || e.key === ' ') { e.preventDefault(); next(); }
+      else if (e.key === 'ArrowLeft') { e.preventDefault(); prev(); }
+    });
+
+    let touchStartX = 0;
+    document.addEventListener('touchstart', e => { touchStartX = e.changedTouches[0].screenX; }, { passive: true });
+    document.addEventListener('touchend', e => {
+      const diff = e.changedTouches[0].screenX - touchStartX;
+      if (Math.abs(diff) > 60) { if (diff < 0) next(); else prev(); }
+    }, { passive: true });
+
+    updateUI();
+  </script>
+</body>
+</html>
